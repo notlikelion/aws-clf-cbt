@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, Brain, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Clock3, Cloud, GraduationCap, RotateCcw, ShieldCheck, Target, Wallet, XCircle, BookmarkCheck, ListChecks, Trash2 } from 'lucide-react'
+import { BookOpen, Brain, CheckCircle2, ChevronLeft, ChevronRight, CircleHelp, Cloud, GraduationCap, RotateCcw, ShieldCheck, Target, Wallet, XCircle, BookmarkCheck, ListChecks } from 'lucide-react'
 import { questions } from './data/questions'
 import type { Attempt, Domain, Question } from './types'
 import type { ReactNode } from 'react'
 
 type View = 'home' | 'quiz' | 'results' | 'wrong' | 'guide'
+type QuizMode = 'all' | Domain | 'wrong' | 'bookmarked'
 const STORAGE_KEY = 'clf-c02-cbt-v1'
 const domainInfo: Record<Domain, { title: string; weight: string; icon: typeof Cloud; color: string }> = {
   cloud: { title: '클라우드 개념', weight: '24%', icon: Cloud, color: 'sky' },
@@ -35,7 +36,7 @@ export default function App() {
   const current = session[index]
   const correctCount = answers.filter(a => a.correct).length
   const accuracy = progress.attempts.length ? Math.round(progress.attempts.filter(a => a.correct).length / progress.attempts.length * 100) : 0
-  const startQuiz = (selectedMode: typeof mode) => {
+  const startQuiz = (selectedMode: QuizMode) => {
     let pool = questions
     if (selectedMode === 'wrong') pool = wrongQuestions
     else if (selectedMode === 'bookmarked') pool = questions.filter(q => progress.bookmarked.includes(q.id))
@@ -57,7 +58,6 @@ export default function App() {
     else { setIndex(v => v + 1); setSelected([]); setShowExplanation(false) }
   }
   const toggleBookmark = (id: string) => setProgress(p => ({ ...p, bookmarked: p.bookmarked.includes(id) ? p.bookmarked.filter(x => x !== id) : [...p.bookmarked, id] }))
-  const resetProgress = () => { if (confirm('이 브라우저에 저장된 풀이 및 오답 기록을 모두 삭제할까요?')) { setProgress({ attempts: [], bookmarked: [] }); setView('home') } }
 
   return <div className="min-h-screen bg-[#f7f8fa] text-slate-900">
     <header className="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
@@ -90,14 +90,14 @@ export default function App() {
             </button>
           })}</div>
           {showExplanation && <div className="mt-7 space-y-4">
-            <div className={`rounded-2xl p-4 ${answers[answers.length - 1]?.correct ? 'bg-emerald-50' : 'bg-rose-50'}`}><div className="mb-1 flex items-center gap-2 font-bold">{answers.at(-1)?.correct ? <CheckCircle2 className="text-emerald-600"/> : <XCircle className="text-rose-600"/>}{answers.at(-1)?.correct ? '정답입니다!' : '아쉽지만 오답입니다.'}</div><p className="text-sm leading-relaxed text-slate-700">{current.explanation}</p></div>
+            <div className={`rounded-2xl p-4 ${answers[answers.length - 1]?.correct ? 'bg-emerald-50' : 'bg-rose-50'}`}><div className="mb-1 flex items-center gap-2 font-bold">{answers[answers.length - 1]?.correct ? <CheckCircle2 className="text-emerald-600"/> : <XCircle className="text-rose-600"/>}{answers.at(-1)?.correct ? '정답입니다!' : '아쉽지만 오답입니다.'}</div><p className="text-sm leading-relaxed text-slate-700">{current.explanation}</p></div>
             <div className="rounded-2xl border border-sky-100 bg-sky-50/70 p-5"><div className="mb-2 flex items-center gap-2 text-sm font-bold text-sky-900"><BookOpen size={17}/> 기초 개념 이해하기</div><p className="text-sm leading-7 text-slate-700">{current.concept}</p>{current.whyOthers && <p className="mt-3 border-t border-sky-100 pt-3 text-xs leading-6 text-slate-500">오답 포인트: {current.whyOthers}</p>}</div>
           </div>}
           <div className="mt-7 flex justify-end">{!showExplanation ? <button disabled={!selected.length} onClick={submitAnswer} className="primary-btn">정답 확인하기 <ChevronRight size={17}/></button> : <button onClick={nextQuestion} className="primary-btn">{index + 1 === session.length ? '결과 확인' : '다음 문제'} <ChevronRight size={17}/></button>}</div>
         </div>
       </section>}
       {view === 'results' && <section className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm md:p-12"><span className="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-2xl bg-emerald-50 text-emerald-600"><Target size={32}/></span><p className="text-sm font-semibold text-slate-500">학습 세션 완료</p><h1 className="mt-2 text-3xl font-bold tracking-tight">수고하셨습니다!</h1><p className="mt-3 text-slate-500">이번 풀이 결과를 확인하고 부족한 영역을 복습해 보세요.</p><div className="my-8 grid grid-cols-3 gap-3"><Stat label="정답" value={correctCount}/><Stat label="오답" value={answers.length-correctCount}/><Stat label="정답률" value={`${Math.round(correctCount/Math.max(answers.length,1)*100)}%`}/></div><div className="flex flex-wrap justify-center gap-3"><button className="primary-btn" onClick={() => setView('wrong')}>오답 복습하기</button><button className="secondary-btn" onClick={() => setView('home')}>홈으로</button></div></section>}
-      {view === 'wrong' && <section><div className="mb-8"><p className="text-sm font-semibold text-rose-600">REVIEW</p><h1 className="mt-2 text-3xl font-bold tracking-tight">오답 노트</h1><p className="mt-2 text-slate-500">틀린 문제를 다시 확인하고 해설과 기초 개념을 복습하세요.</p></div>{wrongQuestions.length ? <><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">오답 문제 {wrongQuestions.length}개</span><button onClick={() => startQuiz('wrong')} className="primary-btn">오답 다시 풀기 <RotateCcw size={16}/></button></div><div className="grid gap-4">{wrongQuestions.map(q => <WrongCard key={q.id} question={q} attempts={progress.attempts.filter(a => a.questionId===q.id)} onPractice={() => {setSession([q]);setIndex(0);setSelected([]);setAnswers([]);setShowExplanation(false);setMode('wrong');setView('quiz')}}/>)}</div></> : <Empty icon={<CheckCircle2 size={28}/>} title="아직 오답이 없습니다" description="문제를 풀면 틀린 문제가 여기에 자동으로 모입니다."/>}</section>}
+      {view === 'wrong' && <section><div className="mb-8"><p className="text-sm font-semibold text-rose-600">REVIEW</p><h1 className="mt-2 text-3xl font-bold tracking-tight">오답 노트</h1><p className="mt-2 text-slate-500">틀린 문제를 다시 확인하고 해설과 기초 개념을 복습하세요.</p></div>{wrongQuestions.length ? <><div className="mb-5 flex items-center justify-between"><span className="text-sm text-slate-500">오답 문제 {wrongQuestions.length}개</span><button onClick={() => startQuiz('wrong')} className="primary-btn">오답 다시 풀기 <RotateCcw size={16}/></button></div><div className="grid gap-4">{wrongQuestions.map(q => <WrongCard key={q.id} question={q} attempts={progress.attempts.filter(a => a.questionId===q.id)} onPractice={() => {setSession([q]);setIndex(0);setSelected([]);setAnswers([]);setShowExplanation(false);setView('quiz')}}/>)}</div></> : <Empty icon={<CheckCircle2 size={28}/>} title="아직 오답이 없습니다" description="문제를 풀면 틀린 문제가 여기에 자동으로 모입니다."/>}</section>}
       {view === 'guide' && <Guide/>}
     </main>
     <footer className="border-t border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-slate-400 md:flex-row md:items-center md:justify-between"><span>AWS CLF-C02 학습형 CBT · 개인 학습용 프로젝트</span><span>학습 기록은 현재 브라우저의 localStorage에 저장됩니다.</span></div></footer>
