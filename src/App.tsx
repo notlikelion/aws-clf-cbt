@@ -23,7 +23,6 @@ const shuffle = <T,>(items: T[]) => [...items].sort(() => Math.random() - .5)
 export default function App() {
   const [progress, setProgress] = useState<Progress>(loadProgress)
   const [view, setView] = useState<View>('home')
-  const [mode, setMode] = useState<'all' | Domain | 'wrong' | 'bookmarked'>('all')
   const [session, setSession] = useState<Question[]>([])
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<string[]>([])
@@ -42,7 +41,7 @@ export default function App() {
     else if (selectedMode === 'bookmarked') pool = questions.filter(q => progress.bookmarked.includes(q.id))
     else if (selectedMode !== 'all') pool = questions.filter(q => q.domain === selectedMode)
     if (!pool.length) return
-    setMode(selectedMode); setSession(shuffle(pool).slice(0, selectedMode === 'wrong' || selectedMode === 'bookmarked' ? pool.length : Math.min(questionCount, pool.length)))
+    setSession(shuffle(pool).slice(0, selectedMode === 'wrong' || selectedMode === 'bookmarked' ? pool.length : Math.min(questionCount, pool.length)))
     setIndex(0); setSelected([]); setAnswers([]); setShowExplanation(false); setView('quiz')
   }
   const submitAnswer = () => {
